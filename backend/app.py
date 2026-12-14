@@ -3,7 +3,7 @@
 from __future__ import annotations
 import configparser, json, os, pathlib, platform, re, shutil, signal, socket, subprocess, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 from urllib.request import Request, urlopen
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -28,6 +28,7 @@ except OSError:
 
 STATE_LOCK = threading.RLock()
 EVENTS: list[dict] = []
+EVENT_SEQ = 0
 PROCESS: subprocess.Popen | None = None
 PROCESS_STARTED = 0.0
 SIMULATED = os.environ.get("DM32_SIMULATION", "0") == "1"
@@ -81,13 +82,19 @@ DEFAULTS = {
     "DMR Network": {
         "Enable": "0", "LocalAddress": "127.0.0.1", "LocalPort": "62032",
         "GatewayAddress": "", "GatewayPort": "62031", "Jitter": "360",
-        "Slot1": "1", "Slot2": "1", "Debug": "0",
+        "Slot1": "0", "Slot2": "1", "Debug": "0",
     },
 }
 
 
 def settings_path() -> pathlib.Path:
     return DATA / "settings.json"
+
+
+def profile_name(raw: str, *, decode: bool = False) -> str:
+    if decode:
+        raw = unquote(raw)
+    return re.sub(r"[^A-Za-z0-9 _-]", "", raw or "").strip()[:48]
 
 
 def app_settings() -> dict:
@@ -141,18 +148,21 @@ def _parse_event_meta(msg: str, category: str) -> tuple[str, str, str]:
 
 
 def event(message: str, category: str = "sistema"):
+    global EVENT_SEQ
     safe = re.sub(r"(?i)(password\s*[=:]\s*)\S+", r"\1[oculta]", message)
     level, proto, detail = _parse_event_meta(safe, category)
-    item = {
-        "time": time.strftime("%H:%M:%S"),
-        "date": time.strftime("%Y-%m-%d"),
-        "category": category,
-        "level": level,
-        "protocol": proto,
-        "detail": detail,
-        "message": safe[:1000],
-    }
     with STATE_LOCK:
+        EVENT_SEQ += 1
+        item = {
+            "seq": EVENT_SEQ,
+            "time": time.strftime("%H:%M:%S"),
+            "date": time.strftime("%Y-%m-%d"),
+            "category": category,
+            "level": level,
+            "protocol": proto,
+            "detail": detail,
+            "message": safe[:1000],
+        }
         EVENTS.append(item)
         del EVENTS[:-1000]
 
@@ -187,6 +197,15 @@ def is_valid_serial_port(port: str) -> bool:
     return False
 
 
+# The DM-32UV hotspot firmware (OpenGD77_HS / OpenDMR) rejects the satellite
+# sub-bands with NAK 4; MMDVMHost can stop at startup if SET_FREQ is refused.
+BANNED_HOTSPOT_RANGES = ((145_800_000, 146_000_000), (435_000_000, 438_000_000))
+
+
+def banned_hotspot_frequency(hz: int) -> bool:
+    return any(lo <= hz <= hi for lo, hi in BANNED_HOTSPOT_RANGES)
+
+
 def validate(c: dict) -> list[str]:
     g, m, d, n = (c.get(x, {}) for x in ("General", "Modem", "DMR", "DMR Network"))
     errors = []
@@ -203,6 +222,11 @@ def validate(c: dict) -> list[str]:
         val = str(m.get(key, ""))
         if val and (not val.isdigit() or not 1000000 <= int(val) <= 1300000000):
             errors.append(f"{key} debe expresarse en Hz como entero.")
+    for key in ("RXFrequency", "TXFrequency"):
+        val = str(m.get(key, ""))
+        if val.isdigit() and banned_hotspot_frequency(int(val)):
+            errors.append("El firmware del DM-32UV rechaza la banda de satélites 145.8–146.0 MHz y 435–438 MHz; elegí otra frecuencia (por ejemplo 438.800 MHz).")
+            break
     try:
         cc = int(d.get("ColorCode", "1"))
         assert 0 <= cc <= 15
@@ -227,6 +251,40 @@ def _backup_ini(p: pathlib.Path):
             pass
 
 
+def _merged_parser(c: dict) -> configparser.ConfigParser:
+    """Return a parser with managed values applied on top of the existing INI.
+
+    Sections and keys that this app does not manage (e.g. [MQTT], or extra
+    keys inside known sections) are preserved instead of being dropped.
+    Comments and blank lines are not preserved (configparser limitation).
+    """
+    parser = configparser.ConfigParser(interpolation=None)
+    parser.optionxform = str
+    p = cfg_path()
+    if p.is_file():
+        existing = configparser.ConfigParser(interpolation=None)
+        existing.optionxform = str
+        try:
+            existing.read(p, encoding="utf-8")
+        except (configparser.Error, OSError):
+            existing = None
+        if existing is not None:
+            for section in existing.sections():
+                inherited = set(existing.defaults())
+                parser[section] = {
+                    k: existing.get(section, k, raw=True)
+                    for k in existing.options(section)
+                    if k not in inherited
+                }
+    for section, defaults in DEFAULTS.items():
+        if not parser.has_section(section):
+            parser[section] = {}
+        values = c.get(section, defaults)
+        for key, default in defaults.items():
+            parser[section][key] = str(values.get(key, default))
+    return parser
+
+
 def write_config(c: dict):
     errs = validate(c)
     if errs:
@@ -234,10 +292,7 @@ def write_config(c: dict):
     p = cfg_path()
     p.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     _backup_ini(p)
-    parser = configparser.ConfigParser(interpolation=None)
-    parser.optionxform = str
-    for section in DEFAULTS:
-        parser[section] = {k: str(v) for k, v in c.get(section, DEFAULTS[section]).items() if k in DEFAULTS[section]}
+    parser = _merged_parser(c)
     tmp = p.with_suffix(p.suffix + ".tmp")
     with tmp.open("w", encoding="utf-8") as f:
         parser.write(f)
@@ -246,17 +301,13 @@ def write_config(c: dict):
     except OSError:
         pass
     tmp.replace(p)
-    event("Configuración MMDVMHost guardada; copia de seguridad creada si ya existía.")
+    event("Configuración MMDVMHost guardada; se conservan las secciones y claves no administradas.")
 
 
 def render_ini(c: dict) -> str:
-    parser = configparser.ConfigParser(interpolation=None)
-    parser.optionxform = str
-    for section in DEFAULTS:
-        parser[section] = {k: str(v) for k, v in c.get(section, DEFAULTS[section]).items() if k in DEFAULTS[section]}
     from io import StringIO
     buf = StringIO()
-    parser.write(buf)
+    _merged_parser(c).write(buf)
     return buf.getvalue()
 
 
@@ -393,6 +444,10 @@ def host_pids() -> list[int]:
 def get_status() -> dict:
     with STATE_LOCK:
         running = PROCESS is not None and PROCESS.poll() is None
+        try:
+            radio_port = read_config().get("Modem", {}).get("UARTPort", "")
+        except ValueError:
+            radio_port = ""
         return {
             "state": "simulado" if SIMULATED else ("ejecutando" if running else "detenido"),
             "simulated": SIMULATED,
@@ -406,7 +461,7 @@ def get_status() -> dict:
             "radio": {
                 "connected": False,
                 "verified": False,
-                "port": read_config().get("Modem", {}).get("UARTPort", ""),
+                "port": radio_port,
             },
         }
 
@@ -502,7 +557,12 @@ def _os_perm_solution() -> str:
 def diagnostics() -> list[dict]:
     exe = exe_path()
     ports = serial_ports()
-    c = read_config()
+    config_error = ""
+    try:
+        c = read_config()
+    except ValueError as e:
+        config_error = str(e)
+        c = json.loads(json.dumps(DEFAULTS))
     port = c.get("Modem", {}).get("UARTPort", "")
     version = "No configurado"
     if exe and pathlib.Path(exe).is_file():
@@ -513,9 +573,10 @@ def diagnostics() -> list[dict]:
         except (OSError, subprocess.TimeoutExpired):
             version = "Ejecutable no pudo consultarse"
     port_match = next((x for x in ports if x["path"].lower() == port.lower()), None) if port else None
+    config_errors = [config_error] if config_error else validate(c)
     return [
         {"name": "Ejecutable MMDVMHost", "ok": bool(exe and pathlib.Path(exe).is_file()), "detail": version, "solution": "Indica la ruta correcta al ejecutable."},
-        {"name": "Configuración INI", "ok": not validate(c), "detail": "INI válido para los campos administrados." if not validate(c) else " ".join(validate(c)), "solution": "Corrige los campos señalados y vuelve a guardar."},
+        {"name": "Configuración INI", "ok": not config_errors, "detail": "INI válido para los campos administrados." if not config_errors else " ".join(config_errors), "solution": "Corrige los campos señalados y vuelve a guardar."},
         {"name": "Puerto serie seleccionado", "ok": bool(port and port_match), "detail": port or "No seleccionado", "solution": "Conecta el cable, selecciona el puerto (COMx / ttyUSB / cu.*) y habilita MMDVM en el radio."},
         {"name": "Permisos serie", "ok": bool(port_match and port_match["permitted"]), "detail": port_match["permissions"] if port_match else "Sin dispositivo", "solution": _os_perm_solution()},
         {"name": "Puerto ocupado", "ok": not (port_match and port_match["busy"] is True), "detail": "Ocupado" if (port_match and port_match["busy"] is True) else "Libre / sin conflicto", "solution": "Cierra el otro proceso (CPS o MMDVMHost) que usa el puerto."},
@@ -567,10 +628,10 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     while True:
                         with STATE_LOCK:
-                            batch = list(enumerate(EVENTS[cursor:], start=cursor + 1))
-                        for ident, item in batch:
-                            self.wfile.write(f"id: {ident}\nevent: log\ndata: {json.dumps(item, ensure_ascii=False)}\n\n".encode())
-                            cursor = ident
+                            batch = [item for item in EVENTS if item.get("seq", 0) > cursor]
+                        for item in batch:
+                            cursor = item.get("seq", cursor)
+                            self.wfile.write(f"id: {cursor}\nevent: log\ndata: {json.dumps(item, ensure_ascii=False)}\n\n".encode())
                         self.wfile.flush()
                         time.sleep(1)
                 except (BrokenPipeError, ConnectionResetError):
@@ -670,11 +731,12 @@ class Handler(BaseHTTPRequestHandler):
                 start_host()
                 return self._json({"ok": True})
             if path == "/api/logs/clear":
-                EVENTS.clear()
+                with STATE_LOCK:
+                    EVENTS.clear()
                 return self._json({"ok": True})
             if path == "/api/profiles":
                 body = self._body()
-                name = re.sub(r"[^A-Za-z0-9 _-]", "", body.get("name", "")).strip()[:48]
+                name = profile_name(body.get("name", ""))
                 if not name:
                     raise ValueError("Nombre de perfil inválido")
                 dest = DATA / "profiles"
@@ -687,7 +749,7 @@ class Handler(BaseHTTPRequestHandler):
                     pass
                 return self._json({"ok": True})
             if path.startswith("/api/profiles/"):
-                name = re.sub(r"[^A-Za-z0-9 _-]", "", path.rsplit("/", 1)[-1])
+                name = profile_name(path.rsplit("/", 1)[-1], decode=True)
                 f = DATA / "profiles" / (name + ".json")
                 if not f.is_file():
                     raise ValueError("Perfil no encontrado")

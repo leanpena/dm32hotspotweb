@@ -339,10 +339,11 @@ textarea.ini-box{min-height:420px;font:12px/1.55 ui-monospace,monospace;backgrou
         <div class="fields">
           <div class="field"><label><input id="dmrenable" type="checkbox" checked> <span data-i18n="lblEnableDmr">Activar DMR</span></label></div>
           <div class="field"><label data-i18n="lblHotspotFreq">Frecuencia simplex del Hotspot (MHz)</label><input id="dmrFreqMhz" placeholder="438.800000"><small data-i18n="hintHotspotFreq">Se sincroniza con Estación y módem y se programa en el handy (en lugar de 430.000).</small></div>
+          <div class="field"><label data-i18n="lblUhfPreset">Preajustes UHF (MHz)</label><select id="uhfPreset"><option value="">—</option></select><small data-i18n="hintUhfPreset">10 frecuencias UHF, fuera de 435–438 MHz.</small></div>
           <div class="field"><label>Color Code (0–15)</label><input id="ColorCode" type="number" min="0" max="15"></div>
           <div class="field"><label>Call Hang (s)</label><input id="CallHang" type="number"></div>
           <div class="field"><label>TX Hang (s)</label><input id="TXHang" type="number"></div>
-          <div class="field"><label><input id="Slot1" type="checkbox" checked> Slot 1</label><br><label><input id="Slot2" type="checkbox" checked> Slot 2</label></div>
+          <div class="field"><label><input id="Slot1" type="checkbox"> Slot 1</label><br><label><input id="Slot2" type="checkbox" checked> Slot 2</label><small>El DM-32UV en modo hotspot usa solo el timeslot 2.</small></div>
         </div>
         <div class="sectionfoot">
           <button class="primary" data-save-section="dmr" data-i18n="btnSaveSection">Guardar esta sección</button>
@@ -557,7 +558,7 @@ const I18N={
     osGuideTitle:'Guía de conexión por sistema operativo',osGuideHint:'Recomendaciones para Windows, macOS y Linux.',
     stTitle:'Estación e instalación',stHint:'Identidad del hotspot, frecuencia simplex y rutas locales.',lblRxFreq:'Frecuencia RX (MHz)',lblTxFreq:'Frecuencia TX (MHz)',lblExe:'Ejecutable MMDVMHost (solo modo local)',lblIniPath:'Ruta del archivo INI (solo modo local)',
     modemTitle:'Parámetros del módem',modemHint:'Ajustes UART y niveles de modulación en MMDVMHost.',lblUartSpeed:'Velocidad UART',
-    dmrTitle:'DMR y Frecuencia del Handy',dmrHint:'La frecuencia configurada aquí se envía directamente al DM-32UV al conectar el hotspot.',lblEnableDmr:'Activar DMR',lblHotspotFreq:'Frecuencia simplex del Hotspot (MHz)',hintHotspotFreq:'Se sincroniza con Estación y módem y se programa en el handy (en lugar de 430.000).',
+    dmrTitle:'DMR y Frecuencia del Handy',dmrHint:'La frecuencia configurada aquí se envía directamente al DM-32UV al conectar el hotspot.',lblEnableDmr:'Activar DMR',lblHotspotFreq:'Frecuencia simplex del Hotspot (MHz)',hintHotspotFreq:'Se sincroniza con Estación y módem y se programa en el handy (en lugar de 430.000). Evitá 145.8–146.0 y 435–438 MHz: el firmware los rechaza.',lblUhfPreset:'Preajustes UHF (MHz)',hintUhfPreset:'10 frecuencias UHF, fuera de 435–438 MHz.',
     otherProtosTitle:'Otros protocolos digitales (D-Star, YSF, M17, P25, NXDN)',otherProtosHint:'Configuración estilo Pi-Star para multiprotocolo en MMDVMHost y sus gateways.',
     bmNetTitle:'Red DMR / BrandMeister',bmNetHint:'Ingresa tus credenciales de BrandMeister SelfCare, busca servidores o agrega direcciones manualmente.',btnBmRefresh:'↻ Actualizar lista BrandMeister',
     bmCredTitle:'🔐 Credenciales BrandMeister SelfCare (Hotspot Security)',lblBmId:'DMR ID (BrandMeister)',hintBmId:'Sincronizado con el ID de tu estación.',lblBmPass:'Contraseña BrandMeister SelfCare (Hotspot Security)',hintBmPass:'Se guarda localmente con seguridad (nunca se muestra en logs).',
@@ -583,7 +584,7 @@ const I18N={
     osGuideTitle:'OS Connection Guide',osGuideHint:'Recommendations for Windows, macOS, and Linux.',
     stTitle:'Station & Installation',stHint:'Hotspot identity, simplex frequency, and local paths.',lblRxFreq:'RX Frequency (MHz)',lblTxFreq:'TX Frequency (MHz)',lblExe:'MMDVMHost Executable (local mode only)',lblIniPath:'INI File Path (local mode only)',
     modemTitle:'Modem Parameters',modemHint:'UART settings and modulation levels in MMDVMHost.',lblUartSpeed:'UART Speed',
-    dmrTitle:'DMR & Handheld Frequency',dmrHint:'The frequency set here is sent directly to the DM-32UV when connecting the hotspot.',lblEnableDmr:'Enable DMR',lblHotspotFreq:'Hotspot Simplex Frequency (MHz)',hintHotspotFreq:'Synced with Station & Modem and programmed into the handheld (replacing 430.000).',
+    dmrTitle:'DMR & Handheld Frequency',dmrHint:'The frequency set here is sent directly to the DM-32UV when connecting the hotspot.',lblEnableDmr:'Enable DMR',lblHotspotFreq:'Hotspot Simplex Frequency (MHz)',hintHotspotFreq:'Synced with Station & Modem and programmed into the handheld (replacing 430.000). Avoid 145.8–146.0 and 435–438 MHz: the firmware rejects them.',lblUhfPreset:'UHF presets (MHz)',hintUhfPreset:'10 UHF frequencies, outside 435–438 MHz.',
     otherProtosTitle:'Other Digital Protocols (D-Star, YSF, M17, P25, NXDN)',otherProtosHint:'Pi-Star style multiprotocol configuration for MMDVMHost and gateways.',
     bmNetTitle:'DMR Network / BrandMeister',bmNetHint:'Enter your BrandMeister SelfCare credentials, search servers, or add hosts manually.',btnBmRefresh:'↻ Refresh BrandMeister List',
     bmCredTitle:'🔐 BrandMeister SelfCare Credentials (Hotspot Security)',lblBmId:'DMR ID (BrandMeister)',hintBmId:'Synced with your Station ID.',lblBmPass:'BrandMeister SelfCare Password (Hotspot Security)',hintBmPass:'Stored securely locally (never shown in logs).',
@@ -609,7 +610,7 @@ const I18N={
     osGuideTitle:'Guia de conexão por sistema operacional',osGuideHint:'Recomendações para Windows, macOS e Linux.',
     stTitle:'Estação e instalação',stHint:'Identidade do hotspot, frequência simplex e caminhos locais.',lblRxFreq:'Frequência RX (MHz)',lblTxFreq:'Frequência TX (MHz)',lblExe:'Executável MMDVMHost (modo local)',lblIniPath:'Caminho do INI (modo local)',
     modemTitle:'Parâmetros do Modem',modemHint:'Ajustes UART e níveis de modulação no MMDVMHost.',lblUartSpeed:'Velocidade UART',
-    dmrTitle:'DMR e Frequência do Rádio',dmrHint:'A frequência configurada aqui é enviada diretamente ao DM-32UV ao conectar o hotspot.',lblEnableDmr:'Ativar DMR',lblHotspotFreq:'Frequência simplex do Hotspot (MHz)',hintHotspotFreq:'Sincronizada com Estação e Modem e gravada no rádio.',
+    dmrTitle:'DMR e Frequência do Rádio',dmrHint:'A frequência configurada aqui é enviada diretamente ao DM-32UV ao conectar o hotspot.',lblEnableDmr:'Ativar DMR',lblHotspotFreq:'Frequência simplex do Hotspot (MHz)',hintHotspotFreq:'Sincronizada com Estação e Modem e gravada no rádio. Evite 145,8–146,0 e 435–438 MHz: o firmware os rejeita.',lblUhfPreset:'Predefinições UHF (MHz)',hintUhfPreset:'10 frequências UHF, fora de 435–438 MHz.',
     otherProtosTitle:'Outros protocolos digitais (D-Star, YSF, M17, P25, NXDN)',otherProtosHint:'Configuração estilo Pi-Star para multiprotocolo no MMDVMHost.',
     bmNetTitle:'Rede DMR / BrandMeister',bmNetHint:'Insira suas credenciais do BrandMeister SelfCare, busque servidores ou adicione manualmente.',btnBmRefresh:'↻ Atualizar lista BrandMeister',
     bmCredTitle:'🔐 Credenciais BrandMeister SelfCare (Hotspot Security)',lblBmId:'DMR ID (BrandMeister)',hintBmId:'Sincronizado com o ID da estação.',lblBmPass:'Senha BrandMeister SelfCare (Hotspot Security)',hintBmPass:'Salva localmente com segurança.',
@@ -635,7 +636,7 @@ const I18N={
     osGuideTitle:'Verbindungsanleitung nach Betriebssystem',osGuideHint:'Hinweise für Windows, macOS und Linux.',
     stTitle:'Station & Installation',stHint:'Hotspot-Identität, Simplex-Frequenz und lokale Pfade.',lblRxFreq:'RX-Frequenz (MHz)',lblTxFreq:'TX-Frequenz (MHz)',lblExe:'MMDVMHost-Programm (lokal)',lblIniPath:'INI-Dateipfad (lokal)',
     modemTitle:'Modem-Parameter',modemHint:'UART-Einstellungen und Modulationspegel.',lblUartSpeed:'UART-Baudrate',
-    dmrTitle:'DMR & Funkgerät-Frequenz',dmrHint:'Die hier eingestellte Frequenz wird beim Verbinden direkt an das DM-32UV gesendet.',lblEnableDmr:'DMR aktivieren',lblHotspotFreq:'Hotspot Simplex-Frequenz (MHz)',hintHotspotFreq:'Mit Station synchronisiert und ans Funkgerät gesendet.',
+    dmrTitle:'DMR & Funkgerät-Frequenz',dmrHint:'Die hier eingestellte Frequenz wird beim Verbinden direkt an das DM-32UV gesendet.',lblEnableDmr:'DMR aktivieren',lblHotspotFreq:'Hotspot Simplex-Frequenz (MHz)',hintHotspotFreq:'Mit Station synchronisiert und ans Funkgerät gesendet. Vermeide 145,8–146,0 und 435–438 MHz: die Firmware lehnt sie ab.',lblUhfPreset:'UHF-Voreinstellungen (MHz)',hintUhfPreset:'10 UHF-Frequenzen, außerhalb 435–438 MHz.',
     otherProtosTitle:'Weitere Digitalprotokolle (D-Star, YSF, M17, P25, NXDN)',otherProtosHint:'Pi-Star-ähnliche Multiprotokoll-Konfiguration für MMDVMHost.',
     bmNetTitle:'DMR-Netzwerk / BrandMeister',bmNetHint:'BrandMeister SelfCare-Daten eingeben, Master suchen oder manuell hinzufügen.',btnBmRefresh:'↻ BrandMeister-Liste aktualisieren',
     bmCredTitle:'🔐 BrandMeister SelfCare Zugangsdaten (Hotspot Security)',lblBmId:'DMR ID (BrandMeister)',hintBmId:'Mit Stations-ID synchronisiert.',lblBmPass:'BrandMeister SelfCare Passwort',hintBmPass:'Lokal sicher gespeichert.',
@@ -661,7 +662,7 @@ const I18N={
     osGuideTitle:'Guide de connexion par système',osGuideHint:'Recommandations pour Windows, macOS et Linux.',
     stTitle:'Station et installation',stHint:'Identité du hotspot, fréquence simplex et chemins locaux.',lblRxFreq:'Fréquence RX (MHz)',lblTxFreq:'Fréquence TX (MHz)',lblExe:'Exécutable MMDVMHost (local)',lblIniPath:'Chemin du fichier INI (local)',
     modemTitle:'Paramètres du modem',modemHint:'Réglages UART et niveaux de modulation.',lblUartSpeed:'Vitesse UART',
-    dmrTitle:'DMR et Fréquence de la Radio',dmrHint:'La fréquence définie ici est envoyée directement au DM-32UV lors de la connexion.',lblEnableDmr:'Activer DMR',lblHotspotFreq:'Fréquence simplex du Hotspot (MHz)',hintHotspotFreq:'Synchronisée avec la station et envoyée à la radio.',
+    dmrTitle:'DMR et Fréquence de la Radio',dmrHint:'La fréquence définie ici est envoyée directement au DM-32UV lors de la connexion.',lblEnableDmr:'Activer DMR',lblHotspotFreq:'Fréquence simplex du Hotspot (MHz)',hintHotspotFreq:'Synchronisée avec la station et envoyée à la radio. Évitez 145,8–146,0 et 435–438 MHz : le firmware les refuse.',lblUhfPreset:'Préréglages UHF (MHz)',hintUhfPreset:'10 fréquences UHF, hors 435–438 MHz.',
     otherProtosTitle:'Autres protocoles numériques (D-Star, YSF, M17, P25, NXDN)',otherProtosHint:'Configuration multiprotocole style Pi-Star pour MMDVMHost.',
     bmNetTitle:'Réseau DMR / BrandMeister',bmNetHint:'Entrez vos identifiants BrandMeister SelfCare, recherchez ou ajoutez un serveur.',btnBmRefresh:'↻ Actualiser BrandMeister',
     bmCredTitle:'🔐 Identifiants BrandMeister SelfCare (Hotspot Security)',lblBmId:'DMR ID (BrandMeister)',hintBmId:'Synchronisé avec l’ID de la station.',lblBmPass:'Mot de passe BrandMeister SelfCare',hintBmPass:'Enregistré localement en toute sécurité.',
@@ -687,7 +688,7 @@ const I18N={
     osGuideTitle:'Guida per sistema operativo',osGuideHint:'Consigli per Windows, macOS e Linux.',
     stTitle:'Stazione e installazione',stHint:'Identità hotspot, frequenza simplex e percorsi locali.',lblRxFreq:'Frequenza RX (MHz)',lblTxFreq:'Frequenza TX (MHz)',lblExe:'Eseguibile MMDVMHost (locale)',lblIniPath:'Percorso file INI (locale)',
     modemTitle:'Parametri Modem',modemHint:'Impostazioni UART e livelli di modulazione.',lblUartSpeed:'Velocità UART',
-    dmrTitle:'DMR e Frequenza Radio',dmrHint:'La frequenza impostata qui viene inviata direttamente al DM-32UV alla connessione.',lblEnableDmr:'Attiva DMR',lblHotspotFreq:'Frequenza simplex Hotspot (MHz)',hintHotspotFreq:'Sincronizzata con Stazione e inviata alla radio.',
+    dmrTitle:'DMR e Frequenza Radio',dmrHint:'La frequenza impostata qui viene inviata direttamente al DM-32UV alla connessione.',lblEnableDmr:'Attiva DMR',lblHotspotFreq:'Frequenza simplex Hotspot (MHz)',hintHotspotFreq:'Sincronizzata con Stazione e inviata alla radio. Evita 145,8–146,0 e 435–438 MHz: il firmware li rifiuta.',lblUhfPreset:'Preset UHF (MHz)',hintUhfPreset:'10 frequenze UHF, fuori da 435–438 MHz.',
     otherProtosTitle:'Altri protocolli digitali (D-Star, YSF, M17, P25, NXDN)',otherProtosHint:'Configurazione multiprotocollo stile Pi-Star per MMDVMHost.',
     bmNetTitle:'Rete DMR / BrandMeister',bmNetHint:'Inserisci le credenziali BrandMeister SelfCare, cerca server o aggiungi manualmente.',btnBmRefresh:'↻ Aggiorna lista BrandMeister',
     bmCredTitle:'🔐 Credenziali BrandMeister SelfCare (Hotspot Security)',lblBmId:'DMR ID (BrandMeister)',hintBmId:'Sincronizzato con l’ID stazione.',lblBmPass:'Password BrandMeister SelfCare',hintBmPass:'Salvata localmente in sicurezza.',
@@ -737,7 +738,7 @@ const DEFAULT_CONF={
   NXDN:{Enable:'0',RAN:'1',SelfOnly:'0',RemoteGateway:'0',TXHang:'5'},
   'NXDN Network':{Enable:'0',GatewayAddress:'127.0.0.1',GatewayPort:'14021',LocalAddress:'127.0.0.1',LocalPort:'14020',Debug:'0'},
   DMR:{Enable:'1',Beacons:'0',BeaconInterval:'60',BeaconDuration:'3',ColorCode:'1',CallHang:'3',TXHang:'4'},
-  'DMR Network':{Enable:'0',LocalAddress:'127.0.0.1',LocalPort:'62032',GatewayAddress:'',GatewayPort:'62031',Jitter:'360',Slot1:'1',Slot2:'1',Debug:'0'}
+  'DMR Network':{Enable:'0',LocalAddress:'127.0.0.1',LocalPort:'62032',GatewayAddress:'',GatewayPort:'62031',Jitter:'360',Slot1:'0',Slot2:'1',Debug:'0'}
 };
 
 const BUILTIN_BM=[
@@ -862,11 +863,20 @@ function mergeDefaults(src){
   return out;
 }
 
+const UHF_PRESETS=['430.1000','430.5000','431.0000','432.0000','433.1000','433.9000','434.1000','434.5000','438.1000','438.8000'];
 function syncFreqInputs(mhz){
   $('rxmhz').value=mhz;
   $('txmhz').value=mhz;
   $('dmrFreqMhz').value=mhz;
+  const sel=$('uhfPreset');
+  if(sel){const v=Number(mhz).toFixed(4);sel.value=UHF_PRESETS.includes(v)?v:'';}
 }
+(function(){
+  const sel=$('uhfPreset');
+  if(!sel)return;
+  for(const f of UHF_PRESETS){const o=document.createElement('option');o.value=f;o.textContent=f+' MHz';sel.appendChild(o)}
+  sel.onchange=()=>{if(sel.value)syncFreqInputs(sel.value)};
+})();
 $('rxmhz').oninput=()=>syncFreqInputs($('rxmhz').value);
 $('dmrFreqMhz').oninput=()=>syncFreqInputs($('dmrFreqMhz').value);
 $('Id').oninput=()=>$('bmDmrId').value=$('Id').value;
@@ -959,12 +969,10 @@ function collect(){
 
 function generateIni(c){
   const lines=[];
-  const bmPass=localStorage.getItem(STORAGE_PASS)||'';
   for(const [sec,obj] of Object.entries(c)){
     if(sec==='network_password_set'||typeof obj!=='object'||!obj)continue;
     lines.push(`[${sec}]`);
     for(const [k,v] of Object.entries(obj))lines.push(`${k} = ${v}`);
-    if(sec==='DMR Network'&&bmPass)lines.push(`Password = ${bmPass}`);
     lines.push('');
   }
   return lines.join('\n');
@@ -981,7 +989,6 @@ function parseIniText(text){
     const idx=line.indexOf('=');
     if(cur&&idx>0){
       const k=line.slice(0,idx).trim(), v=line.slice(idx+1).trim();
-      if(cur==='DMR Network'&&k==='Password'){localStorage.setItem(STORAGE_PASS,v);continue}
       out[cur][k]=v;
     }
   }
@@ -1001,9 +1008,11 @@ async function saveConfig(sectionLabel='Configuración'){
     addLocalLog(`${sectionLabel} guardada correctamente.`,'sistema','Sistema','INI actualizado','ok');
     toast(`${sectionLabel} guardada.`);
     await refresh();
+    return true;
   }catch(e){
     addLocalLog(e.message,'error','Sistema','Validación','error');
     toast(e.message);
+    return false;
   }
 }
 
@@ -1095,15 +1104,18 @@ function buildSetFreqFrame(rxHz,txHz,rfLevel=100,longFormat=true){
 }
 
 function buildSetConfigFrame(colorCode=1){
-  // MMDVM CMD_SET_CONFIG (0x02): 27 bytes, enables DMR simplex with ColorCode
-  const buf=new Uint8Array(27);
-  buf[0]=0xE0; buf[1]=27; buf[2]=0x02;
-  buf[3]=0x00; // flags (RXInvert/TXInvert/PTTInvert/Duplex=0)
-  buf[4]=0x02; // modes: bit1 = DMR
-  buf[5]=Math.max(1,Math.min(255,Math.round(Number(conf.Modem.TXDelay||100)/10))); // TXDelay in 10ms steps
-  buf[6]=0x02; // MODE_DMR
-  buf[7]=128; buf[8]=128; // RX/TX level
-  buf[9]=Number(colorCode)||1; // ColorCode
+  // MMDVM SET_CONFIG (0x02), protocol 1: 23-byte payload, frame length 26.
+  // frame[3]=flags (0x80 = simplex), [4]=modes (0x02 = DMR),
+  // [5]=TX delay/10ms, [6]=state (0x02 = DMR), [7..8]=levels, [9]=Color Code.
+  const buf=new Uint8Array(26);
+  buf[0]=0xE0; buf[1]=26; buf[2]=0x02;
+  buf[3]=0x80; // simplex (Duplex=0)
+  buf[4]=0x02; // modes: DMR
+  buf[5]=Math.max(0,Math.min(255,Math.round(Number(conf.Modem.TXDelay||100)/10)));
+  buf[6]=0x02; // enter DMR state
+  buf[7]=0x80; buf[8]=0x80; // RX/TX level 50 %
+  buf[9]=Math.max(0,Math.min(15,Number(colorCode)||0)); // ColorCode
+  buf.fill(0x80,10);
   return buf;
 }
 
@@ -1119,16 +1131,26 @@ async function readMmdvmAck(reader,ms=350){
   return bytes;
 }
 
+function isMmdvmAck(bytes){
+  return bytes.length>=4&&bytes[0]===0xE0&&bytes[2]===0x70;
+}
+
+function bannedHotspotFrequency(hz){
+  return (hz>=145800000&&hz<=146000000)||(hz>=435000000&&hz<=438000000);
+}
+
 async function sendMmdvmFramesToRadio(){
   if(!('serial' in navigator))throw Error('Web Serial no disponible.');
+  const rxHz=Number(conf.Modem.RXFrequency||438800000);
+  const txHz=Number(conf.Modem.TXFrequency||rxHz);
+  if(bannedHotspotFrequency(rxHz)||bannedHotspotFrequency(txHz))
+    throw Error('El firmware del DM-32UV rechaza la banda de satélites 145.8–146.0 MHz y 435–438 MHz. Elegí otra frecuencia, por ejemplo 438.800 MHz.');
   const wsPorts=await navigator.serial.getPorts();
   let port=wsPorts[0];
   if(!port)port=await navigator.serial.requestPort();
   if(activeWebPort&&activeWebPort!==port){try{await activeWebPort.close()}catch(_){}}
   if(!port.readable)await port.open({baudRate:115200,dataBits:8,stopBits:1,parity:'none',flowControl:'none'});
   activeWebPort=port;
-  const rxHz=Number(conf.Modem.RXFrequency||438800000);
-  const txHz=Number(conf.Modem.TXFrequency||rxHz);
   const rf=Number(conf.Modem.RFLevel||100);
   const cc=Number(conf.DMR.ColorCode||1);
 
@@ -1153,11 +1175,13 @@ async function sendMmdvmFramesToRadio(){
     }
     // 2) SET_FREQ (0x04) 17-byte standard, with 13-byte fallback if NAK (0x7F)
     await writer.write(buildSetFreqFrame(rxHz,txHz,rf,true));
-    const ack=await readMmdvmAck(reader,350);
-    if(ack[2]===0x7F){
+    let ack=await readMmdvmAck(reader,350);
+    if(!isMmdvmAck(ack)){
       await writer.write(buildSetFreqFrame(rxHz,txHz,rf,false));
-      await readMmdvmAck(reader,350);
+      ack=await readMmdvmAck(reader,350);
     }
+    if(!isMmdvmAck(ack))
+      throw Error(`El radio rechazó la frecuencia ${(rxHz/1e6).toFixed(4)} MHz (banda de satélites o fuera de rango).`);
     // 3) SET_CONFIG (0x02) & SET_MODE (0x03 = DMR)
     await writer.write(buildSetConfigFrame(cc));
     await readMmdvmAck(reader,250);
@@ -1193,7 +1217,7 @@ async function stopWebHotspot(){
 }
 
 $('connectHotspotRadio').onclick=async()=>{
-  await saveConfig('Configuración');
+  if(!await saveConfig('Configuración'))return;
   if(localBackend){
     try{await api('/api/start',{});toast('MMDVMHost iniciado con frecuencia '+(Number(conf.Modem.RXFrequency)/1e6).toFixed(3)+' MHz.');await refresh()}
     catch(e){toast(e.message)}
@@ -1321,13 +1345,26 @@ function renderBmList(){
         <div class="hint mono">${esc(x.host)}:${esc(x.port||62031)} ${x.country?'· '+esc(x.country):''}</div>
       </div>
       <div class="controls">
-        <button type="button" class="small primary" onclick="useBm('${esc(x.host)}',${Number(x.port||62031)})">Usar</button>
-        ${x.custom?`<button type="button" class="small danger" onclick="delCustomBm('${esc(x.host)}')">✕</button>`:''}
+        <button type="button" class="small primary" data-bm-host="${esc(x.host)}" data-bm-port="${Number(x.port||62031)}">Usar</button>
+        ${x.custom?`<button type="button" class="small danger" data-bm-del="${esc(x.host)}" title="Eliminar">✕</button>`:''}
       </div>
     </div>`).join('')||'<div class="bm-item"><span class="hint">Sin resultados.</span></div>';
 }
-window.useBm=(host,port)=>{$('GatewayAddress').value=host;$('GatewayPort').value=port||62031;$('netenable').checked=true;toast(`Servidor seleccionado: ${host}:${port||62031}`)};
-window.delCustomBm=host=>{localStorage.setItem(STORAGE_BM,JSON.stringify(loadCustomBm().filter(x=>x.host!==host)));renderBmList()};
+function useBm(host,port){
+  $('GatewayAddress').value=host;
+  $('GatewayPort').value=port||62031;
+  $('netenable').checked=true;
+  toast(`Servidor seleccionado: ${host}:${port||62031}`);
+}
+function delCustomBm(host){
+  localStorage.setItem(STORAGE_BM,JSON.stringify(loadCustomBm().filter(x=>x.host!==host)));
+  renderBmList();
+}
+$('bmList').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if('bmDel' in b.dataset)delCustomBm(b.dataset.bmDel);
+  else if('bmHost' in b.dataset)useBm(b.dataset.bmHost,Number(b.dataset.bmPort||62031));
+});
 $('bmSearch').oninput=renderBmList;
 $('addCustomBm').onclick=()=>{
   const name=$('customBmName').value.trim()||'Servidor personalizado';
@@ -1504,7 +1541,7 @@ $('start').onclick=()=>$('modal').classList.remove('hidden');
 $('cancelStart').onclick=()=>$('modal').classList.add('hidden');
 $('confirmStart').onclick=async()=>{
   try{
-    await saveConfig('Configuración');
+    if(!await saveConfig('Configuración'))return;
     if(localBackend){
       await api('/api/start',{});
       toast('MMDVMHost iniciado con frecuencia '+(Number(conf.Modem.RXFrequency)/1e6).toFixed(3)+' MHz.');
@@ -1531,7 +1568,7 @@ $('stop').onclick=async()=>{
 $('restart').onclick=async()=>{
   if(!confirm('¿Reiniciar Hotspot?'))return;
   try{
-    await saveConfig('Configuración');
+    if(!await saveConfig('Configuración'))return;
     if(localBackend){await api('/api/restart',{});toast('Reinicio solicitado.')}
     else{await stopWebHotspot();if(cableAuthorized)await sendMmdvmFramesToRadio();else{simRunning=true;simStartedAt=Date.now()}toast('Hotspot reiniciado.')}
     await refresh();

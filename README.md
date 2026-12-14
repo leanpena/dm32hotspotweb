@@ -128,14 +128,18 @@ Por defecto, los datos de la aplicación se guardan en:
 
 Si defines `XDG_CONFIG_HOME`, se usa `${XDG_CONFIG_HOME}/dm32-hotspot-web` en cualquier sistema. El archivo INI predeterminado es `MMDVMHost.ini` dentro de esa carpeta. Puedes cambiar la ubicación del ejecutable y del INI desde **Estación y módem**. También se pueden definir `DM32_MMDVMHOST` y `DM32_MMDVM_CONFIG` como variables de entorno.
 
-Antes de reemplazar un INI existente, el servidor crea una copia con sufijo `.bak-AAAAmmdd-HHMMSS`. Los perfiles y ajustes locales se conservan al cerrar la aplicación. En modo navegador/estático, los datos se guardan en el almacenamiento del navegador de ese equipo y perfil; exporta tus perfiles JSON para conservarlos o moverlos.
+Antes de reemplazar un INI existente, el servidor crea una copia con sufijo `.bak-AAAAmmdd-HHMMSS`. Al guardar se conservan las secciones y claves que la aplicación no administra (por ejemplo `[MQTT]` o claves extra dentro de secciones conocidas); los comentarios y el orden original no se conservan. Los perfiles y ajustes locales se conservan al cerrar la aplicación. En modo navegador/estático, los datos se guardan en el almacenamiento del navegador de ese equipo y perfil; exporta tus perfiles JSON para conservarlos o moverlos.
 
 La contraseña de BrandMeister que se escriba en el formulario se guarda en el almacenamiento local del navegador; al usar el backend, también se conserva en la configuración local de la aplicación. El campo aparece enmascarado. Sin embargo, el backend de esta versión no escribe una clave `Password` en el INI que genera: el parser de MMDVMHost revisado no reconoce de forma compatible esa opción para `[DMR Network]`. Por lo tanto, la presencia del campo no configura por sí sola la autenticación de BrandMeister. Consulta [el análisis técnico](docs/ANALISIS_TECNICO.md) y configura DMRGateway u otro componente compatible según su propia documentación.
 
 ## Límites y notas de compatibilidad
 
 - La aplicación configura MMDVMHost y puede enviar comandos básicos al módem por Web Serial. No programa el firmware ni el codeplug, y no controla CPS.
-- La conexión directa por Web Serial pone el módem en modo DMR. La configuración de otros protocolos requiere los componentes y gateways apropiados en MMDVMHost.
+- La conexión directa por Web Serial pone el módem en modo DMR. El firmware OpenDMR del DM-32UV solo implementa hotspot MMDVM en DMR: su comando `SET_MODE` rechaza YSF, P25, NXDN, D-Star y M17. Esos modos funcionan en el radio por aire, pero no a través del hotspot; para usarlos con MMDVMHost hace falta un módem que los soporte.
+- En modo hotspot el DM-32UV trabaja en simplex y solo sobre el timeslot 2. Deja **Slot 1 desactivado** y **Slot 2 activado** en la red DMR.
+- El firmware rechaza las bandas de satélites **145.8–146.0 MHz** y **435–438 MHz** (responde NAK a `SET_FREQ`), lo que puede impedir que MMDVMHost arranque. Usa por ejemplo **438.800 MHz** o **433.500 MHz**.
+- La interfaz incluye un desplegable con **10 frecuencias UHF** ya verificadas contra el firmware: 430.100, 430.500, 431.000, 432.000, 433.100, 433.900, 434.100, 434.500, 438.100 y 438.800 MHz.
+- Probado contra un DM-32UV con firmware **OpenGD77_HS v0.1.18** (protocolo MMDVM 1); OpenDMR implementa el mismo protocolo y configuración de hotspot.
 - La aplicación no certifica una matriz de versiones de MMDVMHost o firmware. Revisa el diagnóstico y los registros con tu instalación concreta.
 - La detección del puerto no basta para afirmar que existe comunicación con el radio. El panel y el diagnóstico distinguen entre dispositivo detectado, proceso iniciado y comunicación comprobada.
 - La búsqueda de servidores BrandMeister y la descarga/actualización de `user.csv` necesitan Internet. La interfaz puede usar datos almacenados en caché cuando la red no está disponible.

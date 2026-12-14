@@ -51,5 +51,62 @@ class ConfigTests(unittest.TestCase):
         ev=app.EVENTS[-1]
         self.assertEqual(ev["protocol"],"DMR")
         self.assertIn("TS2",ev["detail"])
+    def test_event_ids_stay_monotonic_across_clear(self):
+        before=app.EVENT_SEQ
+        app.event("antes")
+        first=app.EVENTS[-1]["seq"]
+        with app.STATE_LOCK:
+            app.EVENTS.clear()
+        app.event("después")
+        second=app.EVENTS[-1]["seq"]
+        self.assertEqual(first,before+1)
+        self.assertGreater(second,first)
+    def test_profile_name_is_url_decoded(self):
+        self.assertEqual(app.profile_name("Mi%20Perfil",decode=True),"Mi Perfil")
+        self.assertEqual(app.profile_name("Mi Perfil"),"Mi Perfil")
+    def test_invalid_ini_does_not_break_status_or_diagnostics(self):
+        app.cfg_path().write_text("[General]\nCallsign = X\n[General]\nId = 1\n",encoding="utf-8")
+        status=app.get_status()
+        self.assertEqual(status["radio"]["port"],"")
+        checks={x["name"]:x for x in app.diagnostics()}
+        self.assertFalse(checks["Configuración INI"]["ok"])
+        self.assertIn("inválido",checks["Configuración INI"]["detail"].lower())
+    def test_unknown_sections_and_keys_are_preserved(self):
+        p=app.cfg_path(); p.parent.mkdir(parents=True,exist_ok=True)
+        p.write_text("[General]\nCallsign = OLD\nExtraKey = keep-me\n\n[MQTT]\nEnable = 1\nPassword = s3cret\n",encoding="utf-8")
+        c=self.valid(); app.write_config(c)
+        saved=p.read_text()
+        self.assertIn("Callsign = LU1ABC",saved)
+        self.assertIn("ExtraKey = keep-me",saved)
+        self.assertIn("[MQTT]",saved)
+        self.assertIn("Password = s3cret",saved)
+    def test_invalid_existing_ini_can_be_replaced(self):
+        c=self.valid()
+        p=app.cfg_path(); p.parent.mkdir(parents=True,exist_ok=True)
+        p.write_text("[General]\nCallsign = X\n[General]\nId = 1\n",encoding="utf-8")
+        app.write_config(c)
+        saved=app.read_config()
+        self.assertEqual(saved["General"]["Callsign"],"LU1ABC")
+        self.assertEqual(saved["General"]["Id"],"7220001")
+    def test_render_ini_does_not_invent_password(self):
+        c=self.valid(); c["DMR Network"].update(Enable="1",GatewayAddress="master.example")
+        self.assertNotIn("Password",app.render_ini(c))
+    def test_dm32uv_hotspot_defaults_to_slot2_only(self):
+        c=app.read_config()
+        self.assertEqual(c["DMR Network"]["Slot1"],"0")
+        self.assertEqual(c["DMR Network"]["Slot2"],"1")
+    def test_satellite_bands_are_rejected(self):
+        for hz in ("145800000","146000000","435000000","438000000"):
+            c=self.valid(); c["Modem"]["RXFrequency"]=hz; c["Modem"]["TXFrequency"]=hz
+            self.assertTrue(any("satélites" in x for x in app.validate(c)),hz)
+        for hz in ("145799999","146001000","434999999","438005000"):
+            c=self.valid(); c["Modem"]["RXFrequency"]=hz; c["Modem"]["TXFrequency"]=hz
+            self.assertEqual(app.validate(c),[],hz)
+    def test_uhf_presets_are_accepted(self):
+        presets=("430100000","430500000","431000000","432000000","433100000",
+                 "433900000","434100000","434500000","438100000","438800000")
+        for hz in presets:
+            c=self.valid(); c["Modem"]["RXFrequency"]=hz; c["Modem"]["TXFrequency"]=hz
+            self.assertEqual(app.validate(c),[],hz)
 
 if __name__=="__main__": unittest.main()
